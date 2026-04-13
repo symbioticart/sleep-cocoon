@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sleep Form — Daily Portraits</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: #fafafa;
+      font-family: 'Manrope', sans-serif;
+      color: #1a1a1a;
+      overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 20px 28px;
+    }
+
+    .artist {
+      position: fixed;
+      top: 20px;
+      left: 24px;
+      font-size: 12px;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #000;
+      z-index: 100;
+    }
+
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      max-width: 100%;
+    }
+
+    .canvas-frame {
+      position: relative;
+      background: #000;
+      outline: 1px solid rgba(0,0,0,0.08);
+      box-shadow:
+        0 4px 20px rgba(0,0,0,0.06),
+        0 20px 60px rgba(0,0,0,0.08);
+      transform-origin: 0 0;
+      line-height: 0;
+    }
+    .canvas-wrap {
+      position: relative;
+      cursor: default;
+    }
+
+    .nav-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 33.33%;
+      z-index: 10;
+      cursor: default;
+      transition: opacity 0.2s ease;
+    }
+    .nav-zone.prev {
+      left: 0;
+      cursor: w-resize;
+    }
+    .nav-zone.next {
+      right: 0;
+      cursor: e-resize;
+    }
+    .nav-zone.disabled {
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .info-line {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7.5px;
+      font-weight: 300;
+      color: #1a1a1a;
+      opacity: 0.25;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      line-height: 1;
+      text-align: center;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+
+    .about-link {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      font-size: 12px;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #1a1a1a;
+      opacity: 0.35;
+      cursor: pointer;
+      z-index: 100;
+      border: none;
+      background: none;
+      font-family: 'Manrope', sans-serif;
+    }
+    .about-link:hover { opacity: 0.7; }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(250,250,250,0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      align-items: center;
+      justify-content: center;
+    }
+    .overlay.open { display: flex; }
+
+    .overlay-close {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      font-size: 12px;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #1a1a1a;
+      opacity: 0.35;
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-family: 'Manrope', sans-serif;
+    }
+    .overlay-close:hover { opacity: 0.7; }
+
+    .overlay-content {
+      max-width: 600px;
+      max-height: calc(100vh - 80px);
+      overflow-y: auto;
+      padding: 40px 24px;
+      font-size: 12px;
+      font-weight: 300;
+      line-height: 1.8;
+      color: #1a1a1a;
+    }
+    .overlay-content h2 {
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      color: #000;
+    }
+    .overlay-content h3 {
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-top: 32px;
+      margin-bottom: 12px;
+      color: #000;
+      opacity: 0.5;
+    }
+    .overlay-content p {
+      margin-bottom: 14px;
+      opacity: 0.7;
+    }
+    .overlay-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 11px;
+      opacity: 0.6;
+    }
+    .overlay-content th,
+    .overlay-content td {
+      text-align: left;
+      padding: 5px 8px 5px 0;
+      font-weight: 300;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+    .overlay-content th {
+      font-size: 8px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.5;
+    }
+    .overlay-content::-webkit-scrollbar { width: 0; }
+
+    @media (max-width: 640px) {
+      body { padding: 12px 8px 16px; }
+      .artist { top: 12px; left: 14px; font-size: 10px; }
+      .about-link { top: 12px; right: 14px; font-size: 10px; }
+      .overlay-close { top: 12px; right: 14px; font-size: 10px; }
+      .info-line { font-size: 6px; }
+      .canvas-frame {
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05), 0 10px 30px rgba(0,0,0,0.07);
+      }
+      .stage { gap: 8px; }
+      .overlay-content { padding: 32px 20px; font-size: 11px; }
+      .overlay-content h2 { font-size: 10px; margin-bottom: 20px; }
+      .overlay-content h3 { font-size: 10px; margin-top: 24px; margin-bottom: 10px; }
+      .overlay-content table { font-size: 10px; }
+    }
+    @media (max-width: 380px) {
+      .info-line { font-size: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="artist">Nikolai Grigoriev</div>
+  <button class="about-link" id="aboutOpen">About</button>
+
+  <div class="overlay" id="overlay">
+    <button class="overlay-close" id="aboutClose">Close</button>
+    <div class="overlay-content">
+      <h2>Process</h2>
+      <p>This is a symbiotic artwork. Each painting is not composed by the artist directly — it is generated from the artist's own physiological data, recorded during sleep by a wearable biometric sensor (Oura Ring). The sleeping body becomes both the subject and the instrument. Each painting is a portrait of a single night, rendered as a single form.</p>
+      <p>Seven sleep measurements are extracted from each night, normalized, and mapped to independent parameters of a biomorphic black shape on a warm white ground. The same data always produces the same form — the process is deterministic.</p>
+
+      <h3>Source Signal</h3>
+      <p>The sensor tracks the body throughout the night. From each sleep cycle, the system reads: sleep score, deep and REM sleep percentage, sleep efficiency, onset latency, restless periods, and body temperature deviation. These seven signals fully determine the form.</p>
+
+      <h3>Sleep Score</h3>
+      <p>The sleep score is the primary index. It governs the scale and density of the form: a high score produces a large, commanding shape that fills the canvas — confident, resolved, present. A low score yields a small, sparse form — uncertain, retreating, barely there. The body that slept well leaves a bold mark. The body that didn't fades into the ground.</p>
+
+      <h3>Sleep-to-Visual Mapping</h3>
+      <table>
+        <tr><th>Sleep Signal</th><th>Visual Parameter</th></tr>
+        <tr><td>Sleep score</td><td>Form scale and fill density</td></tr>
+        <tr><td>Sleep efficiency</td><td>Contour smoothness — efficient sleep produces fewer interruptions, smoother edges</td></tr>
+        <tr><td>Deep sleep %</td><td>Bilateral symmetry — deep sleep grounds the form, creates structural balance</td></tr>
+        <tr><td>REM sleep %</td><td>Concavities and tonal range — dreams sculpt organic indentations and enrich the grayscale</td></tr>
+        <tr><td>Body temperature</td><td>Base tone — warm body shifts the gray slightly lighter, cool body darkens it</td></tr>
+        <tr><td>Restless periods</td><td>Edge tears — restlessness radiates outward as fine scratches from the contour</td></tr>
+        <tr><td>Sleep onset latency</td><td>Shadow offset — long wait to fall asleep produces an anxious displaced echo of the form</td></tr>
+      </table>
+
+      <h3>Construction</h3>
+      <p>Each form is built from a closed contour generated in polar coordinates. Control radii are interpolated with Catmull-Rom splines to produce a smooth, organic silhouette. The interior is filled with horizontal scanlines using multiple oil brush passes at varying weights and gray tones. Partial contour arcs and impasto edge marks add painterly weight. On restless nights, fine scratches radiate outward from the boundary. On nights with long sleep latency, a displaced shadow echoes the form — the body's anxiety made visible.</p>
+
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="canvas-wrap">
+      <div class="canvas-frame" id="canvasFrame"></div>
+      <div class="nav-zone prev" id="zonePrev"></div>
+      <div class="nav-zone next" id="zoneNext"></div>
+    </div>
+    <div class="info-line" id="infoLine"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/p5@2.2.0/lib/p5.min.js"></script>
+  <script src="p5.oil.js"></script>
+  <script>
+// === UTILITIES ===
+function makeRNG(seed) {
+  let s = seed >>> 0;
+  return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function hashStr(str) { let h = 0; for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0; return Math.abs(h) || 1; }
+function norm(v, min, max) { if (v == null || isNaN(v)) return 0.5; return Math.max(0, Math.min(1, (v - min) / (max - min))); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function normalizeDay(d) {
+  return {
+    readiness: norm(d.readinessScore, 19, 95),
+    sleep: norm(d.sleepScore, 20, 73),
+    hrv: norm(d.hrv, 14, 116),
+    rhr: norm(d.avgHeartRate, 52, 83),
+    deepPct: norm(d.deepSleepPct, 0.04, 0.25),
+    remPct: norm(d.remSleepPct, 0.03, 0.30),
+    efficiency: norm(d.efficiency, 60, 95),
+    restless: norm(d.restlessPeriods, 73, 495),
+    temp: d.tempDeviation || 0,
+    workoutIntensity: norm(d.workoutIntensity, 0, 24),
+    latency: norm(d.latency, 60, 6420),
+  };
+}
+
+// === STOUT PAINTING ===
+function generateContour(rng, m, W, H) {
+  // Sleep score → form scale
+  const scale = lerp(0.50, 0.92, m.sleep);
+  const baseRadius = scale * Math.min(W, H) * 0.92;
+  // Efficiency → smoothness (high eff = fewer points = smoother)
+  const cpCount = Math.round(lerp(14, 6, m.efficiency));
+
+  const controlRadii = [];
+  for (let i = 0; i < cpCount; i++) {
+    let r = baseRadius * (0.85 + rng() * 0.3);
+    if (rng() < m.remPct * 0.5) {
+      r *= lerp(0.55, 0.4, rng());
+    }
+    controlRadii.push(r);
+  }
+
+  // Deep sleep % → symmetry (deep sleep = grounded, balanced form)
+  const symmetry = lerp(0.05, 0.8, m.deepPct);
+  for (let i = 0; i < Math.floor(cpCount / 2); i++) {
+    const mirror = cpCount - 1 - i;
+    if (mirror !== i) {
+      const avg = (controlRadii[i] + controlRadii[mirror]) * 0.5;
+      controlRadii[i] = lerp(controlRadii[i], avg, symmetry);
+      controlRadii[mirror] = lerp(controlRadii[mirror], avg, symmetry);
+    }
+  }
+
+  const ptCount = 200;
+  const points = [];
+  // Low efficiency → form drifts off-center
+  const offX = lerp(1, 0, m.efficiency) * (rng() - 0.5) * W * 0.08;
+  const offY = lerp(1, 0, m.efficiency) * (rng() - 0.5) * H * 0.06;
+
+  for (let i = 0; i < ptCount; i++) {
+    const angle = (i / ptCount) * Math.PI * 2;
+    const ci = (i / ptCount) * cpCount;
+    const i0 = Math.floor(ci) % cpCount;
+    const i1 = (i0 + 1) % cpCount;
+    const i2 = (i0 + 2) % cpCount;
+    const im1 = (i0 - 1 + cpCount) % cpCount;
+    const t = ci - Math.floor(ci);
+    const t2 = t * t, t3 = t2 * t;
+
+    const r = Math.max(15, 0.5 * (
+      (2 * controlRadii[i0]) +
+      (-controlRadii[im1] + controlRadii[i1]) * t +
+      (2 * controlRadii[im1] - 5 * controlRadii[i0] + 4 * controlRadii[i1] - controlRadii[i2]) * t2 +
+      (-controlRadii[im1] + 3 * controlRadii[i0] - 3 * controlRadii[i1] + controlRadii[i2]) * t3
+    ));
+
+    points.push({ x: offX + Math.cos(angle) * r, y: offY + Math.sin(angle) * r });
+  }
+  return points;
+}
+
+function paintStout(rng, m, day, cx, cy, W, H) {
+  // Sleep score is the primary quality index
+  const mood = m.sleep;
+  const points = generateContour(rng, m, W, H);
+  const shifted = points.map(p => ({ x: p.x + cx, y: p.y + cy }));
+
+  // Temperature shifts the base gray: warm body = slightly lighter, cool = darker
+  const temp = m.temp;
+  let bR = 15, bG = 15, bB = 15;
+  if (temp > 0.2) { bR += 4; bG += 3; bB += 2; }       // warm = marginally lighter warm gray
+  else if (temp < -0.2) { bR -= 2; bG -= 1; bB += 1; }  // cool = marginally cooler dark
+
+  // Collapse to single gray value for grayscale-only rendering
+  const baseTone = Math.round((bR + bG + bB) / 3);
+
+  // Scanline fill
+  // Sleep score → fill density (restorative sleep = dense form)
+  const fillPasses = Math.round(lerp(3, 8, m.sleep));
+  const allY = shifted.map(p => p.y);
+  const minY = Math.min(...allY), maxY = Math.max(...allY);
+
+  function getCrossingsAtY(scanY) {
+    const crossings = [];
+    for (let i = 0; i < shifted.length; i++) {
+      const a = shifted[i], b = shifted[(i + 1) % shifted.length];
+      if ((a.y <= scanY && b.y > scanY) || (b.y <= scanY && a.y > scanY)) {
+        const t = (scanY - a.y) / (b.y - a.y);
+        crossings.push(a.x + t * (b.x - a.x));
+      }
+    }
+    crossings.sort((a, b) => a - b);
+    return crossings;
+  }
+
+  // REM % → tonal range: more dreams = richer grayscale variation between strokes
+  // All tones stay strictly grayscale (R=G=B) — black to dark gray
+  const tonalRange = lerp(4, 22, m.remPct);
+
+  for (let pass = 0; pass < fillPasses; pass++) {
+    const brushes = ['flatLarge', 'filbertLarge', 'filbertMedium', 'flatMedium'];
+    oil.pick(brushes[pass % brushes.length]);
+    // Each pass gets a distinct gray tone within the range
+    const passShift = (pass / Math.max(1, fillPasses - 1) - 0.5) * tonalRange;
+    const passTone = Math.round(baseTone + passShift + (rng() - 0.5) * tonalRange * 0.3);
+    oil.stroke(passTone, passTone, passTone);
+    const w = lerp(25, 10, pass / Math.max(1, fillPasses - 1)) * (0.8 + rng() * 0.4);
+    oil.strokeWeight(w);
+    const step = w * (0.22 + rng() * 0.18);
+    for (let sy = minY + rng() * step; sy < maxY; sy += step) {
+      const crossings = getCrossingsAtY(sy);
+      // Per-scanline micro-variation — still pure gray
+      const lineTone = Math.round(passTone + (rng() - 0.5) * tonalRange * 0.5);
+      oil.stroke(lineTone, lineTone, lineTone);
+      for (let c = 0; c < crossings.length - 1; c += 2) {
+        const x1 = crossings[c], x2 = crossings[c + 1];
+        if (x2 - x1 < 3) continue;
+        const wobble = (rng() - 0.5) * 4;
+        oil.line(x1 + rng() * 3, sy + wobble, x2 - rng() * 3, sy - wobble);
+      }
+    }
+  }
+
+  // Contour edge — partial arcs
+  oil.pick('filbertMedium');
+  oil.stroke(baseTone, baseTone, baseTone);
+  oil.strokeWeight(lerp(4, 10, mood));
+  const arcCount = Math.round(lerp(3, 6, mood));
+  for (let a = 0; a < arcCount; a++) {
+    const start = Math.floor(rng() * shifted.length);
+    const arcLen = Math.floor(shifted.length * (0.08 + rng() * 0.15));
+    for (let j = 0; j < arcLen; j += 3) {
+      const p1 = shifted[(start + j) % shifted.length];
+      const p2 = shifted[(start + j + 3) % shifted.length];
+      oil.line(p1.x, p1.y, p2.x, p2.y);
+    }
+  }
+
+  // Impasto edge on good days
+  if (mood > 0.4) {
+    oil.pick('impasto');
+    oil.stroke(baseTone + 4, baseTone + 4, baseTone + 4);
+    oil.strokeWeight(lerp(4, 12, mood));
+    const edgeMarks = Math.round(lerp(3, 8, mood));
+    for (let i = 0; i < edgeMarks; i++) {
+      const start = Math.floor(rng() * shifted.length);
+      const arcLen = Math.floor(shifted.length * (0.05 + rng() * 0.12));
+      for (let j = 0; j < arcLen; j += 3) {
+        const a = shifted[(start + j) % shifted.length];
+        const b = shifted[(start + j + 3) % shifted.length];
+        oil.line(a.x, a.y, b.x, b.y);
+      }
+    }
+  }
+
+  // Restless: edge tears
+  if (m.restless > 0.3) {
+    oil.pick('knifeSmall');
+    const tears = Math.floor(m.restless * 20);
+    for (let i = 0; i < tears; i++) {
+      const pi = Math.floor(rng() * shifted.length);
+      const pt = shifted[pi];
+      oil.stroke(baseTone + 18, baseTone + 18, baseTone + 18);
+      oil.strokeWeight(1.5 + rng() * 3);
+      const len = 8 + rng() * 18;
+      const angle = Math.atan2(pt.y - cy, pt.x - cx) + (rng() - 0.5) * 0.8;
+      oil.line(pt.x, pt.y, pt.x + Math.cos(angle) * len, pt.y + Math.sin(angle) * len);
+    }
+  }
+
+  // Latency shadow — long wait to fall asleep = anxious displaced echo
+  if (m.latency > 0.2) {
+    oil.pick('flatMedium');
+    const ox = lerp(10, 25, m.latency) * (rng() < 0.5 ? 1 : -1);
+    const oy = lerp(5, 15, m.latency) * (rng() < 0.5 ? 1 : -1);
+    oil.stroke(baseTone + 25, baseTone + 25, baseTone + 25);
+    oil.strokeWeight(lerp(4, 10, m.latency));
+    for (let i = 0; i < shifted.length; i += 5) {
+      const a = shifted[i], b = shifted[(i + 5) % shifted.length];
+      oil.line(a.x + ox, a.y + oy, b.x + ox, b.y + oy);
+    }
+  }
+}
+
+// === CONFIG ===
+const CANVAS_W = 700;
+const CANVAS_H = 980;
+
+// === STATE ===
+let DATA = null;
+let currentIdx = 0;
+let p5Instance = null;
+let pendingRepaint = false;
+
+async function loadData() {
+  const resp = await fetch('data/daily-metrics.json');
+  DATA = await resp.json();
+  currentIdx = Math.floor(Math.random() * DATA.days.length);
+}
+
+function fmtDate(d) {
+  const [y, m, day] = d.split('-');
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  return `${day} ${months[parseInt(m,10)-1]} ${y}`;
+}
+
+function renderMetrics() {
+  const day = DATA.days[currentIdx];
+  const mobile = window.innerWidth <= 640;
+  const parts = [
+    fmtDate(day.day),
+    `${currentIdx + 1}/${DATA.days.length}`,
+  ];
+  if (!mobile) {
+    parts.push(
+      `SLP ${day.sleepScore ?? '\u2014'}`,
+      `DEEP ${day.deepSleepPct ? (day.deepSleepPct*100).toFixed(0) + '%' : '\u2014'}`,
+      `REM ${day.remSleepPct ? (day.remSleepPct*100).toFixed(0) + '%' : '\u2014'}`,
+      `EFF ${day.efficiency ? day.efficiency + '%' : '\u2014'}`,
+      `LAT ${day.latency ? Math.round(day.latency/60) + 'm' : '\u2014'}`,
+      `REST ${day.restlessPeriods ?? '\u2014'}`,
+      `T ${day.tempDeviation != null ? (day.tempDeviation >= 0 ? '+' : '') + day.tempDeviation.toFixed(2) : '\u2014'}`,
+    );
+  }
+  document.getElementById('infoLine').textContent = parts.join(' \u00b7 ');
+}
+
+function updateNavZones() {
+  document.getElementById('zonePrev').classList.toggle('disabled', currentIdx <= 0);
+  document.getElementById('zoneNext').classList.toggle('disabled', currentIdx >= DATA.days.length - 1);
+}
+
+function navigate(delta) {
+  const next = currentIdx + delta;
+  if (next < 0 || next >= DATA.days.length) return;
+  currentIdx = next;
+  updateNavZones();
+  pendingRepaint = true;
+  if (p5Instance) p5Instance.redraw();
+}
+
+document.getElementById('zonePrev').addEventListener('click', () => navigate(-1));
+document.getElementById('zoneNext').addEventListener('click', () => navigate(1));
+
+// About overlay
+document.getElementById('aboutOpen').addEventListener('click', () => {
+  document.getElementById('overlay').classList.add('open');
+});
+document.getElementById('aboutClose').addEventListener('click', () => {
+  document.getElementById('overlay').classList.remove('open');
+});
+document.getElementById('overlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') navigate(-1);
+  if (e.key === 'ArrowRight') navigate(1);
+});
+
+// Touch swipe
+let touchStartX = 0;
+let touchStartY = 0;
+const canvasWrap = document.querySelector('.canvas-wrap');
+canvasWrap.addEventListener('touchstart', (e) => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+canvasWrap.addEventListener('touchend', (e) => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+    navigate(dx < 0 ? 1 : -1);
+  }
+}, { passive: true });
+
+async function main() {
+  await loadData();
+
+  function fitCanvas() {
+    const frame = document.getElementById('canvasFrame');
+    const mobile = window.innerWidth <= 640;
+    const maxH = window.innerHeight - (mobile ? 70 : 120);
+    const maxW = window.innerWidth - (mobile ? 16 : 80);
+    const scaleH = maxH / CANVAS_H;
+    const scaleW = maxW / CANVAS_W;
+    const s = Math.min(1, scaleH, scaleW);
+    frame.style.width = CANVAS_W + 'px';
+    frame.style.height = CANVAS_H + 'px';
+    frame.style.transform = `scale(${s})`;
+    const wrap = frame.parentElement;
+    wrap.style.width = (CANVAS_W * s) + 'px';
+    wrap.style.height = (CANVAS_H * s) + 'px';
+  }
+
+  p5Instance = new p5((p) => {
+    p.setup = function () {
+      const canvas = p.createCanvas(CANVAS_W, CANVAS_H, p.WEBGL);
+      canvas.parent('canvasFrame');
+      fitCanvas();
+      window.addEventListener('resize', () => {
+        fitCanvas();
+        if (DATA) renderMetrics();
+      });
+      p.noLoop();
+      pendingRepaint = true;
+    };
+    p.draw = function () {
+      if (!pendingRepaint || !DATA) return;
+      pendingRepaint = false;
+
+      // Warm white ground — Stout's canvas
+      p.background(248, 245, 238);
+
+      const day = DATA.days[currentIdx];
+      const m = normalizeDay(day);
+      const seed = hashStr(day.day);
+
+      oil.seed(seed);
+      paintStout(makeRNG(seed), m, day, 0, 0, CANVAS_W, CANVAS_H);
+      oil.flush();
+
+      renderMetrics();
+    };
+  });
+
+  updateNavZones();
+}
+
+main();
+  </script>
+</body>
+</html>
